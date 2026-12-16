@@ -82,10 +82,64 @@ with_retry() {
 }
 
 ##
+# Point the compose project at the mirror.gcr.io copies of its Docker Hub
+# images: write an override that renames each image (digests kept) and
+# append it to COMPOSE_FILE. `--profile '*'` covers images that a later `up`
+# with other profiles would need. See
+# .github/scripts/compose-registry-mirror-override.sh.
+#
+# When the job set COMPOSE_FILE, the longer value also goes to GITHUB_ENV
+# so the job's later steps keep the override. When it was unset (inferno
+# and smart-launch run compose from their own directory), the override
+# lasts for this shell, starting from the compose file compose would pick.
+use_compose_registry_mirror() {
+    local override="${RUNNER_TEMP:-/tmp}/compose.registry-mirror.yml"
+    local script
+    script="$(dirname "${BASH_SOURCE[0]}")/../.github/scripts/compose-registry-mirror-override.sh"
+    docker compose --profile '*' config --format json | "${script}" > "${override}"
+
+    if [[ -n "${COMPOSE_FILE:-}" ]]; then
+        export COMPOSE_FILE="${COMPOSE_FILE}:${override}"
+        if [[ -n "${GITHUB_ENV:-}" ]]; then
+            echo "COMPOSE_FILE=${COMPOSE_FILE}" >> "${GITHUB_ENV}"
+        fi
+        return 0
+    fi
+
+    local candidate
+    for candidate in compose.yaml compose.yml docker-compose.yaml docker-compose.yml; do
+        if [[ -f "${candidate}" ]]; then
+            export COMPOSE_FILE="${PWD}/${candidate}:${override}"
+            return 0
+        fi
+    done
+    echo '::error::No compose file to add the registry mirror override to.' >&2
+    return 1
+}
+
+##
+# Pull the compose project's images from Docker Hub with retries, and if
+# every retry fails, pull them from the mirror.gcr.io cache instead. Docker
+# Hub can refuse a runner outright (rate limits, or "too many failed login
+# attempts for username or IP address" for the anonymous pulls fork PRs
+# make), and retrying the same registry does not help then.
+# Usage: compose_pull [docker compose pull options...]
+compose_pull() {
+    # shellcheck disable=SC2310  # the pull's failure triggers the fallback, not errexit
+    if with_retry 4 5 docker compose pull "$@"; then
+        return 0
+    fi
+    echo '::warning::Pulling from Docker Hub failed; retrying through the mirror.gcr.io cache.' >&2
+    use_compose_registry_mirror
+    with_retry 3 5 docker compose pull "$@"
+}
+
+##
 # Pull every image the compose stack needs, retrying on transient registry
-# errors. Separated from `up` so a Docker Hub timeout retries just the pull
-# rather than failing the bring-up. --ignore-buildable skips services that
-# build locally (e.g. inferno's terminology_builder).
+# errors and falling back to a mirror when Docker Hub refuses the runner.
+# Separated from `up` so a Docker Hub timeout retries just the pull rather
+# than failing the bring-up. --ignore-buildable skips services that build
+# locally (e.g. inferno's terminology_builder).
 #
 # Pulls at most once per job: dockers_env_start runs in several workflow
 # steps (initial bring-up, again after restarts in setup_e2e_bookends and
@@ -99,7 +153,7 @@ pull_images() {
         echo 'Images already pulled this job; skipping pull (up will fetch anything missing).'
         return 0
     fi
-    with_retry 4 5 dc pull --quiet --ignore-buildable
+    compose_pull --quiet --ignore-buildable
     touch "${marker}"
 }
 

@@ -1,0 +1,39 @@
+name: mirror probe
+on:
+  push:
+    branches: [mirror-probe]
+permissions:
+  contents: read
+jobs:
+  setup:
+    runs-on: ubuntu-24.04
+    outputs:
+      compose_file: ${{ steps.p.outputs.compose_file }}
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        persist-credentials: false
+    - id: p
+      run: |
+        ci/parse_docker_dir.sh apache_84_123 > parsed.json
+        jq -r '"compose_file=\(.[0].env.COMPOSE_FILE)"' parsed.json >> "$GITHUB_OUTPUT"
+  test:
+    needs: setup
+    runs-on: ubuntu-24.04
+    env:
+      COMPOSE_FILE: ${{ needs.setup.outputs.compose_file }}
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        persist-credentials: false
+    - name: Pull with fallback
+      run: |
+        . ci/ciLibrary.source
+        compose_pull --quiet --ignore-buildable
+        cat "${RUNNER_TEMP}/compose.registry-mirror.yml" || echo 'no override written (Docker Hub answered)'
+    - name: Later step sees the override and starts without Docker Hub
+      run: |
+        echo "COMPOSE_FILE=${COMPOSE_FILE}"
+        docker compose config --images
+        docker compose up --no-start --pull never && echo 'UP OK'
+        docker images --format '{{.Repository}}@{{.Digest}}'
