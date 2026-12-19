@@ -500,6 +500,8 @@ UPDATE `codes` AS `dotted`
     AND RTRIM(`dotted`.`code`) LIKE '___.'
     AND `undotted`.`id` IS NULL
     AND `twin`.`id` IS NULL;
+#EndIf
+
 -- Deregister the retired Comlink telehealth module (oe-module-comlink-telehealth). Its provider
 -- no longer supports it, so the module directory and all core references have been removed. This
 -- clears the module's registration row and the registration metadata keyed to it (hooks, settings,

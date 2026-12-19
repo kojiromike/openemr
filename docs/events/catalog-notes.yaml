@@ -102,7 +102,7 @@
 'OpenEMR\Events\Globals\GlobalsInitializedEvent':
   note: >-
     Fired when the globals metadata (the Admin > Config sections and fields) is built. Modules use
-    it to add their own settings section; see the weno, telehealth and ehi-exporter modules.
+    it to add their own settings section; see the weno and ehi-exporter modules.
 
 'OpenEMR\Events\Core\ModuleLoadEvents':
   note: >-

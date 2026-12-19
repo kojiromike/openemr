@@ -144,9 +144,8 @@ template engine. This plan removes it in three pull requests that can merge in a
    called. PR 3 adds one.
 5. **Unescaped output**: `OnsiteActivityViewListView.tpl.php:31` (`cuser`) and
    `PatientListView.tpl.php:93,290` (`$row[...]`). PR 3 fixes these when the templates move to Twig.
-6. **Possible telehealth bug**: when `portal_onsite_two_basepath == 1`,
-   `oe-module-comlink-telehealth` builds `/portal/patient/home.php`, which falls into the Phreeze
-   rewrite. Verify, and fix in the module, outside this project.
+6. ~~**Possible telehealth bug**~~: moot. The Comlink telehealth module that built
+   `/portal/patient/home.php` under `portal_onsite_two_basepath == 1` has been removed from core.
 
 ## Pull requests
 
