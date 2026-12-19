@@ -32,6 +32,9 @@ class QueryUtils
     /** @var array<string, list<array<mixed>>> */
     private static array $autoIncrementCache = [];
 
+    /** @var array<string, list<string>> */
+    private static array $nullableFieldsCache = [];
+
     /**
      * Drop memoized schema reads. Required after any DDL executed within the
      * same request (which really shouldn't happen), otherwise subsequent reads
@@ -42,6 +45,7 @@ class QueryUtils
         self::$tableListCache = null;
         self::$tableFieldsCache = [];
         self::$autoIncrementCache = [];
+        self::$nullableFieldsCache = [];
     }
 
     /**
@@ -111,6 +115,27 @@ class QueryUtils
         }
 
         return self::$autoIncrementCache[$table];
+    }
+
+    /**
+     * Names of the columns in a table that accept NULL.
+     *
+     * @return list<string>
+     */
+    public static function listNullableTableFields(string $table): array
+    {
+        if (!array_key_exists($table, self::$nullableFieldsCache)) {
+            self::$nullableFieldsCache[$table] = array_values(array_filter(
+                self::fetchTableColumn(
+                    'SHOW COLUMNS FROM ' . self::escapeTableName($table) . ' WHERE `Null` = ?',
+                    'Field',
+                    ['YES'],
+                ),
+                is_string(...),
+            ));
+        }
+
+        return self::$nullableFieldsCache[$table];
     }
 
     public static function escapeTableName(string $table): string
@@ -256,7 +281,7 @@ class QueryUtils
      */
     public static function fetchArrayFromResultSet($resultSet)
     {
-        //treat as an adodb recordset
+        // treat as an adodb recordset
         if ($resultSet === false) {
             return false;
         }
@@ -265,7 +290,7 @@ class QueryUtils
             return false;
         }
 
-        //ensure it's an object (ie. is set)
+        // ensure it's an object (ie. is set)
         if (!is_object($resultSet)) {
             return false;
         }
@@ -297,7 +322,7 @@ class QueryUtils
             $binds = false;
         }
 
-        //Run a adodb execute
+        // Run a adodb execute
         // Note the auditSQLEvent function is embedded in the
         //   Execute function.
         if ($noLog) {
@@ -367,7 +392,7 @@ class QueryUtils
             $binds = false;
         }
 
-        //Run a adodb execute
+        // Run a adodb execute
         // Note the auditSQLEvent function is embedded in the
         //   Execute function.
         $recordset = self::getADODB()->Execute($statement, $binds, true);
@@ -419,7 +444,7 @@ class QueryUtils
         $results = [];
 
         while ($row = self::fetchArrayFromResultSet($multipleResults)) {
-            array_push($results, $row);
+            $results[] = $row;
         }
 
         if ($limit === 1) {

@@ -21,10 +21,10 @@ class QueryPagination implements \JsonSerializable
 
     const MAX_LIMIT = 200;
 
-    private int|null $firstOffsetId = null;
-    private int|null $nextOffsetId = null;
+    private int $firstOffsetId;
+    private int $nextOffsetId;
 
-    private int|null $previousOffsetId = null;
+    private int $previousOffsetId;
 
     private int $limit;
 
@@ -63,13 +63,9 @@ class QueryPagination implements \JsonSerializable
 
     public function copy(): QueryPagination
     {
-        $copy = clone $this;
-        return $copy;
+        return clone $this;
     }
 
-    /**
-     * @param int|null $totalCount
-     */
     public function setTotalCount(?int $totalCount): void
     {
         $this->totalCount = $totalCount;

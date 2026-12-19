@@ -178,7 +178,7 @@ class FhirServiceRequestProcedureOrderService extends FhirServiceBase implements
      */
     protected function loadSearchParameters(): array
     {
-        $return = [
+        return [
             'patient' => $this->getPatientContextSearchField(),
             'category' => new FhirSearchParameterDefinition('category', SearchFieldType::TOKEN, ['procedure_order_type']),
             'code' => new FhirSearchParameterDefinition('code', SearchFieldType::TOKEN, ['procedure_code']),
@@ -188,7 +188,6 @@ class FhirServiceRequestProcedureOrderService extends FhirServiceBase implements
             '_id' => new FhirSearchParameterDefinition('_id', SearchFieldType::TOKEN, [new ServiceField('order_uuid', ServiceField::TYPE_UUID)]),
             '_lastUpdated' => $this->getLastModifiedSearchField(),
         ];
-        return $return;
     }
 
     public function getLastModifiedSearchField(): FhirSearchParameterDefinition
@@ -786,7 +785,6 @@ class FhirServiceRequestProcedureOrderService extends FhirServiceBase implements
      * mapOrderStatus and mapOrderPriority helpers used by parseOpenEMRRecord, with
      * 'on-hold'/'draft' falling through to their literal OpenEMR values.
      *
-     * @param FHIRDomainResource $fhirResource
      * @return array<string, mixed>
      */
     public function parseFhirResource(FHIRDomainResource $fhirResource): array

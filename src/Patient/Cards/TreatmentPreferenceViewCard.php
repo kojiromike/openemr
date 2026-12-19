@@ -30,8 +30,7 @@ class TreatmentPreferenceViewCard extends CardModel
     private const CARD_ID_EXPAND = 'treatmentpref_ps_expand';
     private const CARD_ID = 'card_treatment_preferences';
 
-    /** @var TreatmentInterventionPreferenceService */
-    private $service;
+    private readonly TreatmentInterventionPreferenceService $service;
 
     /** @var string|null */
     private $flashMessage;
@@ -51,7 +50,7 @@ class TreatmentPreferenceViewCard extends CardModel
         $initiallyCollapsed = $this->getUserCardSetting(self::CARD_ID_EXPAND) == 0;
         $authCheck = AclMain::aclCheckCore('patients', 'demo', '', 'write');
 
-        $newOpts = [
+        return [
             'auth' => ['patients', 'demo'],
             'initiallyCollapsed' => $initiallyCollapsed,
             'add' => true,
@@ -76,11 +75,9 @@ class TreatmentPreferenceViewCard extends CardModel
                 'auth' => $authCheck
             ]
         ];
-
-        return $newOpts;
     }
 
-    private function getUserCardSetting($settingName)
+    private function getUserCardSetting(string $settingName)
     {
         return \getUserSetting($settingName);
     }
@@ -149,9 +146,8 @@ class TreatmentPreferenceViewCard extends CardModel
             'current_datetime' => date('Y-m-d\TH:i'),
             'message'          => $this->flashMessage,
         ];
-        $templateVars = array_merge($templateVars, $pref);
 
-        return $templateVars;
+        return array_merge($templateVars, $pref);
     }
 
 
@@ -178,7 +174,7 @@ class TreatmentPreferenceViewCard extends CardModel
     public function canEdit(): bool
     {
         return true; }
-    //public function canCollapse(): bool { return true; }
+    // public function canCollapse(): bool { return true; }
     public function getTitle(): string
     {
         return xl('Treatment Intervention Preferences'); }

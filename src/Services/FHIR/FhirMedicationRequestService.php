@@ -1,8 +1,6 @@
 <?php
 
 /**
- * FhirMedicationRequestService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
@@ -55,7 +53,6 @@ use OpenEMR\Validators\ProcessingResult;
  * NOTE: when making modifications to this class follow all the guidance in the US Core Medication List guidance
  * here: https://www.hl7.org/fhir/us/core/medication-list-guidance.html
  *
- * Class FhirMedicationRequestService
  * @package OpenEMR\Services\FHIR
  */
 class FhirMedicationRequestService extends FhirServiceBase implements IResourceUSCIGProfileService, IFhirExportableResourceService, IPatientCompartmentResourceService
@@ -185,9 +182,9 @@ class FhirMedicationRequestService extends FhirServiceBase implements IResourceU
 
         if ($encode) {
             return json_encode($medRequestResource);
-        } else {
-            return $medRequestResource;
         }
+
+        return $medRequestResource;
     }
 
     /**
@@ -211,7 +208,6 @@ class FhirMedicationRequestService extends FhirServiceBase implements IResourceU
      * Subject/encounter/requester references are left as uuid strings here; they are
      * resolved to numeric ids inside insertOpenEMRRecord/updateOpenEMRRecord.
      *
-     * @param FHIRDomainResource $fhirResource
      * @return array<string, mixed>
      */
     public function parseFhirResource(FHIRDomainResource $fhirResource): array
@@ -617,11 +613,15 @@ class FhirMedicationRequestService extends FhirServiceBase implements IResourceU
         }
 
         if (!empty($dataRecord['prescription_drug_size']) && is_numeric($dataRecord['prescription_drug_size'])) {
-            $quantity = intval($dataRecord['prescription_drug_size']); // should be an integer value for dosage
-            $doseQuantity = UtilsService::createQuantity($quantity, $dataRecord['unit_title'] ?? '', $dataRecord['unit_title'] ?? '');
-            $doseAndRate = new FHIRDosageDoseAndRate();
-            $doseAndRate->setDoseQuantity($doseQuantity);
-            $dosage->addDoseAndRate($doseAndRate);
+            // Adding 0 keeps the strength's value: "10" stays an int and "2.5" a float, where intval() made it 2.
+            $quantity = $dataRecord['prescription_drug_size'] + 0;
+            // A strength past float range ("1e309") becomes INF, which json_encode() refuses, so leave it out.
+            if (is_finite($quantity)) {
+                $doseQuantity = UtilsService::createQuantity($quantity, $dataRecord['unit_title'] ?? '', $dataRecord['unit_title'] ?? '');
+                $doseAndRate = new FHIRDosageDoseAndRate();
+                $doseAndRate->setDoseQuantity($doseQuantity);
+                $dosage->addDoseAndRate($doseAndRate);
+            }
         }
 
         // Route if available
@@ -892,9 +892,6 @@ class FhirMedicationRequestService extends FhirServiceBase implements IResourceU
         return $this->codeTypesService;
     }
 
-    /**
-     * @param CodeTypesService $codeTypesService
-     */
     public function setCodeTypesService(CodeTypesService $codeTypesService): void
     {
         $this->codeTypesService = $codeTypesService;
@@ -906,9 +903,6 @@ class FhirMedicationRequestService extends FhirServiceBase implements IResourceU
         return $this->prescriptionService;
     }
 
-    /**
-     * @param PrescriptionService $prescriptionService
-     */
     public function setPrescriptionService(PrescriptionService $prescriptionService): void
     {
         $this->prescriptionService = $prescriptionService;
@@ -920,9 +914,6 @@ class FhirMedicationRequestService extends FhirServiceBase implements IResourceU
         return $this->fhirOrganizationService;
     }
 
-    /**
-     * @param FhirOrganizationService $fhirOrganizationService
-     */
     public function setFhirOrganizationService(FhirOrganizationService $fhirOrganizationService): void
     {
         $this->fhirOrganizationService = $fhirOrganizationService;

@@ -113,9 +113,9 @@ if (!empty($session->get('pidList')) and $form_fill == 2) {
     // If PID list is in Session, then Appt. Date list is expected to be a parallel array
     $apptdate_list = $session->get('apptdateList');
 } elseif ($form_fill == 1) {
-    array_push($pid_list, $pid); //get from active PID
+    $pid_list[] = $pid; // get from active PID
 } else {
-    array_push($pid_list, ''); // empty element for blank form
+    $pid_list[] = ''; // empty element for blank form
 }
 
 // This file is optional. You can create it to customize how the printed
@@ -216,12 +216,12 @@ if (empty($SBCODES)) {
         $lines -= $lines_this_page;
         array_splice($SBCODES, $lines_this_page * 3 + $page_start_index, 0, '*C|');
         array_splice($SBCODES, $lines_this_page * 2 + $page_start_index, 0, '*C|');
-        array_splice($SBCODES, $lines_this_page * 1 + $page_start_index, 0, '*C|');
+        array_splice($SBCODES, $lines_this_page + $page_start_index, 0, '*C|');
         $page_start_index += $lines_this_page * 3 + 3;
     }
 
     array_splice($SBCODES, $lines * 2 + $page_start_index, 0, '*C|');
-    array_splice($SBCODES, $lines * 1 + $page_start_index, 0, '*C|');
+    array_splice($SBCODES, $lines + $page_start_index, 0, '*C|');
 }
 
 $lheight = sprintf('%d', ($page_height - $header_height) / $lines_per_page);
@@ -361,7 +361,7 @@ $ma_logo_path = "sites/" . $session->get('site_id') . "/images/ma_logo.png";
 $logo = is_file(\OpenEMR\Core\OEGlobalsBag::getInstance()->getProjectDir() . "/$ma_logo_path") ? "$web_root/$ma_logo_path" : "";
 
 // Loop on array of PIDS
-$saved_pages = $pages; //Save calculated page count of a single fee sheet
+$saved_pages = $pages; // Save calculated page count of a single fee sheet
 $loop_idx = 0; // counter for appt list
 
 foreach ($pid_list as $pid) {
@@ -605,7 +605,7 @@ foreach ($pid_list as $pid) {
 } // end foreach
 
 // Common End Code
-if ($form_fill != 2) {   //use native browser 'print' for multipage
+if ($form_fill != 2) {   // use native browser 'print' for multipage
     $html .= "<div id='hideonprint'>
 <p>
 <input type='button' class='btn btn-secondary btn-print mt-3' value='";
