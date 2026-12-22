@@ -452,6 +452,8 @@ if ($searchRequest->getString('form_search') === 'Search') {
                                     }
                                 }
 
+                                // Only an ERA that unpacked and parsed cleanly is kept.
+                                $eraParsed = false;
                                 echo "<!-- Notes from ERA upload processing:\n";
                                 if ($shouldParseEra) {
                                     // The ERA's segments as strings; anything else (unset, an array) reads as empty.
@@ -473,34 +475,41 @@ if ($searchRequest->getString('form_search') === 'Search') {
                                         }
                                     };
                                     $parseResult = ParseERA::parseERA($tmp_name, $eraCallback);
-                                    if ($parseResult !== '') {
+                                    if ($parseResult === '') {
+                                        $eraParsed = true;
+                                    } else {
                                         $alertmsg .= $parseResult;
+                                        // Don't offer to post a file that won't be stored.
+                                        $eraname = '';
                                     }
                                 }
                                 echo "-->\n";
-                                $siteDir = OEGlobalsBag::getInstance()->getString('OE_SITE_DIR');
-                                $eraDir = $siteDir . '/documents/era';
-                                $historyDir = $siteDir . '/documents/edi/history/f835';
-                                $erafullname = EraFilenameValidator::resolveWithinDirectory($eraDir, $eraname, '.edi');
-                                $edihname = is_dir($historyDir)
-                                    ? EraFilenameValidator::resolveWithinDirectory($historyDir, $eraname, '.835')
-                                    : null;
-                                $htmlfullname = EraFilenameValidator::resolveWithinDirectory($eraDir, $eraname, '.html');
-                                if ($erafullname === null || $htmlfullname === null) {
-                                    $alertmsg .= xl("Invalid ERA file name.") . " ";
-                                    $eraname = '';
-                                } else {
-                                    if (is_file($erafullname)) {
-                                        $alertmsg .= "Warning: Set $eraname was already uploaded ";
-                                        if (is_file($htmlfullname)) {
-                                            $alertmsg .= "and processed. ";
-                                        } else {
-                                            $alertmsg .= "but not yet processed. ";
+                                // Keep a failed upload out of the ERA directory and EDI history.
+                                if ($eraParsed) {
+                                    $siteDir = OEGlobalsBag::getInstance()->getString('OE_SITE_DIR');
+                                    $eraDir = $siteDir . '/documents/era';
+                                    $historyDir = $siteDir . '/documents/edi/history/f835';
+                                    $erafullname = EraFilenameValidator::resolveWithinDirectory($eraDir, $eraname, '.edi');
+                                    $edihname = is_dir($historyDir)
+                                        ? EraFilenameValidator::resolveWithinDirectory($historyDir, $eraname, '.835')
+                                        : null;
+                                    $htmlfullname = EraFilenameValidator::resolveWithinDirectory($eraDir, $eraname, '.html');
+                                    if ($erafullname === null || $htmlfullname === null) {
+                                        $alertmsg .= xl("Invalid ERA file name.") . " ";
+                                        $eraname = '';
+                                    } else {
+                                        if (is_file($erafullname)) {
+                                            $alertmsg .= "Warning: Set $eraname was already uploaded ";
+                                            if (is_file($htmlfullname)) {
+                                                $alertmsg .= "and processed. ";
+                                            } else {
+                                                $alertmsg .= "but not yet processed. ";
+                                            }
                                         }
-                                    }
-                                    rename($tmp_name, $erafullname);
-                                    if ($edihname !== null) {
-                                        copy($erafullname, $edihname);
+                                        rename($tmp_name, $erafullname);
+                                        if ($edihname !== null) {
+                                            copy($erafullname, $edihname);
+                                        }
                                     }
                                 }
                             } // End 835 upload
