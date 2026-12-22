@@ -103,7 +103,7 @@ class CsrfUtils
      */
     public static function verifyFormRequest(Request $request, SessionInterface $session): bool
     {
-        if ($request->isMethod('GET') && $request->query->count() === 0 && $request->request->count() === 0) {
+        if ($request->getRealMethod() === 'GET' && $request->query->count() === 0 && $request->request->count() === 0) {
             return true;
         }
         $source = $request->request->has('csrf_token_form') ? $request->request : $request->query;
