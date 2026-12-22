@@ -168,8 +168,8 @@ function generate_qoe_html($ptid = 0, $orderid = 0, $dbseq = 0, $formseq = 0): s
             $a = explode(';', (string) $qrow['options']);
             $i = 0;
             foreach ($a as $aval) {
-                [$desc, $code] = explode(':', $aval);
-                if (empty($code)) {
+                [$desc, $code] = explode(':', $aval) + [1 => ''];
+                if ($code === '') {
                     $code = $desc;
                 }
 
@@ -192,8 +192,8 @@ function generate_qoe_html($ptid = 0, $orderid = 0, $dbseq = 0, $formseq = 0): s
                 $s .= "<select class='input-sm' name='" . attr($qfieldid) . "'";
                 $s .= ">";
                 foreach ($a as $aval) {
-                    [$desc, $code] = explode(':', $aval);
-                    if (empty($code)) {
+                    [$desc, $code] = explode(':', $aval) + [1 => ''];
+                    if ($code === '') {
                         $code = $desc;
                     }
 
@@ -209,10 +209,10 @@ function generate_qoe_html($ptid = 0, $orderid = 0, $dbseq = 0, $formseq = 0): s
             } else {
                 $i = 0;
                 foreach ($a as $aval) {
-                    [$desc, $code] = explode(':', $aval);
-                    if (empty($code)) {
+                    [$desc, $code] = explode(':', $aval) + [1 => ''];
+                    if ($code === '') {
                         $code = $desc;
-                        if (empty($code)) {
+                        if ($code === '') {
                             $desc = "No Answer";
                         }
                     }

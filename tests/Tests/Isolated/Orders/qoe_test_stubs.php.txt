@@ -1,0 +1,60 @@
+<?php
+
+/**
+ * Global function stubs for GenerateQoeHtmlTest.
+ *
+ * generate_qoe_html() calls procedural helpers in the global namespace. This
+ * file uses a .php.txt extension so the stubs stay out of PHPStan's scanned paths.
+ *
+ * @package   OpenEMR
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
+namespace {
+    if (!function_exists('sqlStatement')) {
+        function sqlStatement($statement, $binds = false)
+        {
+            return \OpenEMR\Tests\Isolated\Orders\QoeStubs::sqlStatement($statement);
+        }
+    }
+
+    if (!function_exists('sqlFetchArray')) {
+        function sqlFetchArray($r)
+        {
+            return \OpenEMR\Tests\Isolated\Orders\QoeStubs::sqlFetchArray($r);
+        }
+    }
+
+    if (!function_exists('text')) {
+        function text($text): string
+        {
+            return htmlspecialchars(is_string($text) ? $text : '', ENT_NOQUOTES);
+        }
+    }
+
+    if (!function_exists('attr')) {
+        function attr($text): string
+        {
+            return htmlspecialchars(is_string($text) ? $text : '', ENT_QUOTES);
+        }
+    }
+
+    if (!function_exists('xl')) {
+        function xl($constant): string
+        {
+            return is_string($constant) ? $constant : '';
+        }
+    }
+
+    if (!function_exists('xla')) {
+        function xla($key): string
+        {
+            return is_string($key) ? $key : '';
+        }
+    }
+}
