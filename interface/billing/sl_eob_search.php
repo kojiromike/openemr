@@ -475,32 +475,40 @@ if ($searchRequest->getString('form_search') === 'Search') {
                                     $parseResult = ParseERA::parseERA($tmp_name, $eraCallback);
                                     if ($parseResult !== '') {
                                         $alertmsg .= $parseResult;
+                                        $shouldParseEra = false;
+                                        $eracount = 0;
+                                        $eraname = '';
+                                        $eraEncounters = [];
                                     }
                                 }
                                 echo "-->\n";
-                                $siteDir = OEGlobalsBag::getInstance()->getString('OE_SITE_DIR');
-                                $eraDir = $siteDir . '/documents/era';
-                                $historyDir = $siteDir . '/documents/edi/history/f835';
-                                $erafullname = EraFilenameValidator::resolveWithinDirectory($eraDir, $eraname, '.edi');
-                                $edihname = is_dir($historyDir)
-                                    ? EraFilenameValidator::resolveWithinDirectory($historyDir, $eraname, '.835')
-                                    : null;
-                                $htmlfullname = EraFilenameValidator::resolveWithinDirectory($eraDir, $eraname, '.html');
-                                if ($erafullname === null || $htmlfullname === null) {
-                                    $alertmsg .= xl("Invalid ERA file name.") . " ";
-                                    $eraname = '';
-                                } else {
-                                    if (is_file($erafullname)) {
-                                        $alertmsg .= "Warning: Set $eraname was already uploaded ";
-                                        if (is_file($htmlfullname)) {
-                                            $alertmsg .= "and processed. ";
-                                        } else {
-                                            $alertmsg .= "but not yet processed. ";
+                                // Save only an ERA that was extracted and parsed without error.
+                                if ($shouldParseEra) {
+                                    $siteDir = OEGlobalsBag::getInstance()->getString('OE_SITE_DIR');
+                                    $eraDir = $siteDir . '/documents/era';
+                                    $historyDir = $siteDir . '/documents/edi/history/f835';
+                                    $erafullname = EraFilenameValidator::resolveWithinDirectory($eraDir, $eraname, '.edi');
+                                    $edihname = is_dir($historyDir)
+                                        ? EraFilenameValidator::resolveWithinDirectory($historyDir, $eraname, '.835')
+                                        : null;
+                                    $htmlfullname = EraFilenameValidator::resolveWithinDirectory($eraDir, $eraname, '.html');
+                                    if ($erafullname === null || $htmlfullname === null) {
+                                        $alertmsg .= xl("Invalid ERA file name.") . " ";
+                                        $eraname = '';
+                                    } else {
+                                        if (is_file($erafullname)) {
+                                            $alertmsg .= "Warning: Set $eraname was already uploaded ";
+                                            if (is_file($htmlfullname)) {
+                                                $alertmsg .= "and processed. ";
+                                            } else {
+                                                $alertmsg .= "but not yet processed. ";
+                                            }
                                         }
-                                    }
-                                    rename($tmp_name, $erafullname);
-                                    if ($edihname !== null) {
-                                        copy($erafullname, $edihname);
+                                        if (!rename($tmp_name, $erafullname)) {
+                                            $alertmsg .= xl("Unable to save the ERA file.") . " ";
+                                        } elseif ($edihname !== null && !copy($erafullname, $edihname)) {
+                                            $alertmsg .= xl("Unable to copy the ERA file to EDI history.") . " ";
+                                        }
                                     }
                                 }
                             } // End 835 upload
