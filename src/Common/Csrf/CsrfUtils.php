@@ -99,11 +99,12 @@ class CsrfUtils
 
     /**
      * A plain GET navigation with no query or body parameters carries nothing to protect.
-     * Cookies are deliberately ignored: they are not form input.
+     * Cookies are deliberately ignored: they are not form input. The real method
+     * is checked because getMethod() honors X-HTTP-Method-Override on a POST.
      */
     public static function verifyFormRequest(Request $request, SessionInterface $session): bool
     {
-        if ($request->isMethod('GET') && $request->query->count() === 0 && $request->request->count() === 0) {
+        if ($request->getRealMethod() === 'GET' &&$request->query->count() === 0 && $request->request->count() === 0) {
             return true;
         }
         $source = $request->request->has('csrf_token_form') ? $request->request : $request->query;

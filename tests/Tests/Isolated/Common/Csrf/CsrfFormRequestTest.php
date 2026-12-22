@@ -88,6 +88,29 @@ final class CsrfFormRequestTest extends TestCase
         $this->assertFalse(CsrfUtils::verifyFormRequest($request, $this->session));
     }
 
+    // Regression for #16607: getMethod() reports GET for these, getRealMethod() reports POST.
+    public function testEmptyPostOverriddenToGetWithoutTokenFails(): void
+    {
+        $request = new Request(server: [
+            'REQUEST_METHOD' => 'POST',
+            'HTTP_X_HTTP_METHOD_OVERRIDE' => 'GET',
+        ]);
+        $this->assertFalse(CsrfUtils::verifyFormRequest($request, $this->session));
+    }
+
+    public function testNonFormPostOverriddenToGetWithoutTokenFails(): void
+    {
+        $request = new Request(
+            server: [
+                'REQUEST_METHOD' => 'POST',
+                'HTTP_X_HTTP_METHOD_OVERRIDE' => 'GET',
+                'CONTENT_TYPE' => 'application/json',
+            ],
+            content: '{"name":"smith"}',
+        );
+        $this->assertFalse(CsrfUtils::verifyFormRequest($request, $this->session));
+    }
+
     public function testArrayValuedTokenInQueryIsRejectedWithoutThrowing(): void
     {
         $request = new Request(query: ['csrf_token_form' => ['x']]);
