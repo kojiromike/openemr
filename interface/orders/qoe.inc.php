@@ -14,6 +14,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Services\ProcedureOrder\QuestionOption;
 
 /**
  * Generate HTML for the QOE form suitable for insertion into a <div>.
@@ -168,10 +169,9 @@ function generate_qoe_html($ptid = 0, $orderid = 0, $dbseq = 0, $formseq = 0): s
             $a = explode(';', (string) $qrow['options']);
             $i = 0;
             foreach ($a as $aval) {
-                [$desc, $code] = explode(':', $aval);
-                if (empty($code)) {
-                    $code = $desc;
-                }
+                $option = QuestionOption::fromChoice($aval);
+                $desc = $option->label;
+                $code = $option->code;
 
                 if ($i) {
                     $s .= "<br />";
@@ -192,10 +192,9 @@ function generate_qoe_html($ptid = 0, $orderid = 0, $dbseq = 0, $formseq = 0): s
                 $s .= "<select class='input-sm' name='" . attr($qfieldid) . "'";
                 $s .= ">";
                 foreach ($a as $aval) {
-                    [$desc, $code] = explode(':', $aval);
-                    if (empty($code)) {
-                        $code = $desc;
-                    }
+                    $option = QuestionOption::fromChoice($aval);
+                    $desc = $option->label;
+                    $code = $option->code;
 
                     $s .= "<option value='" . attr($code) . "'";
                     if (in_array($code, $answers)) {
@@ -209,13 +208,9 @@ function generate_qoe_html($ptid = 0, $orderid = 0, $dbseq = 0, $formseq = 0): s
             } else {
                 $i = 0;
                 foreach ($a as $aval) {
-                    [$desc, $code] = explode(':', $aval);
-                    if (empty($code)) {
-                        $code = $desc;
-                        if (empty($code)) {
-                            $desc = "No Answer";
-                        }
-                    }
+                    $option = QuestionOption::fromChoice($aval);
+                    $desc = $option->code === '' ? 'No Answer' : $option->label;
+                    $code = $option->code;
 
                     if ($i) {
                         $s .= "<br />";
