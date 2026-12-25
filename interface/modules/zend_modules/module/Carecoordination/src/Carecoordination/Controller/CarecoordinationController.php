@@ -39,6 +39,7 @@ use OpenEMR\Services\Cda\UnimportedClinicalDocumentService;
  * @method \Application\Plugin\CommonPlugin CommonPlugin()
  * @method \Documents\Plugin\Documents Documents()
  * @method \Laminas\Http\Request getRequest()
+ * @method \Laminas\Http\Response getResponse()
  */
 class CarecoordinationController extends AbstractActionController
 {
@@ -167,6 +168,10 @@ class CarecoordinationController extends AbstractActionController
                 $obj_doc->uploadAction($request);
                 foreach ($obj_doc->getUploadedDocumentIds() as $documentId) {
                     $this->importInBatch($documentId);
+                }
+                if ($obj_doc->hasFailedUpload()) {
+                    // The page sends each file in the background and sees only the status.
+                    $this->getResponse()->setStatusCode(500);
                 }
             }
         } else {

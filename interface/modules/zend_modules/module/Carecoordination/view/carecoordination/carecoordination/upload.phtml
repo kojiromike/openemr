@@ -268,6 +268,7 @@ echo $this->headScript()->prependFile($this->basePath() . '/js/autosuggest/autos
 
     async function handleFileUpload(files, obj) {
         let fnames = '';
+        const failedNames = [];
         let uploadURL = "<?php echo $this->basePath();?>/carecoordination/upload";
         // flash to let user know we're working.
         let flashText = document.getElementById('uploadFlashText');
@@ -303,21 +304,28 @@ echo $this->headScript()->prependFile($this->basePath() . '/js/autosuggest/autos
                 continue;
             }
             // replaced ajax call in sendFileToServer().
-            await fetch(uploadURL, {
-                method: "POST",
-                body: fd
-            }).then((response) => {
-                response.text();
-            }).then(function (data) {
-                $("html, body").animate({
-                    scrollTop: $('html, body').get(0).scrollHeight
-                }, 500);
-                status.setProgress(100);
-                $('#status1').show('clip', '', 500, '');
-            });
+            let uploaded = false;
+            try {
+                const response = await fetch(uploadURL, {method: "POST", body: fd});
+                uploaded = response.ok;
+            } catch (error) {
+                console.error('Upload request failed', error);
+            }
+            if (!uploaded) {
+                failedNames.push(files[i].name);
+                continue;
+            }
+            $("html, body").animate({
+                scrollTop: $('html, body').get(0).scrollHeight
+            }, 500);
+            status.setProgress(100);
+            $('#status1').show('clip', '', 500, '');
         }
         if (fnames != '') {
             alert('<?php echo $this->listenerObject->z_xlt("Abort upload wrong document type for!");?> ' + fnames);
+        }
+        if (failedNames.length > 0) {
+            alert(<?php echo xlj('There was a problem uploading these files'); ?> + ': ' + failedNames.join(', '));
         }
         $('#form_ccda_import').submit();
     }

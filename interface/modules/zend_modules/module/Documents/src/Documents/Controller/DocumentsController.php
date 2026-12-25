@@ -20,6 +20,7 @@ use Documents\Model\DocumentsTable;
 use Documents\Plugin\Documents;
 use DOMDocument;
 use Laminas\Mvc\Controller\AbstractActionController;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Crypto\KeyVersion;
 use OpenEMR\Common\Crypto\PasswordBasedCrypto;
 use OpenEMR\Common\Utils\XmlUtils;
@@ -30,6 +31,8 @@ class DocumentsController extends AbstractActionController
 {
     /** @var list<int> */
     private array $uploadedDocumentIds = [];
+
+    private bool $hasFailedUpload = false;
 
     protected $documentsTable;
     protected $listenerObject;
@@ -77,6 +80,15 @@ class DocumentsController extends AbstractActionController
         return $this->uploadedDocumentIds;
     }
 
+    /**
+     * Whether uploadAction() could not store a file in this request. One that a listener sent to remote storage was
+     * stored, although it has no local document.
+     */
+    public function hasFailedUpload(): bool
+    {
+        return $this->hasFailedUpload;
+    }
+
     /*
     * Upload document
     */
@@ -104,6 +116,7 @@ class DocumentsController extends AbstractActionController
                 $file["name"] = $file_name;
 
                 if ($file['type'] != 'text/xml' && $file['type'] != 'application/xml') {
+                    $this->reportFailedUpload('not an XML file, or the upload did not finish');
                     continue;
                 }
                 $documents[$i] = [
@@ -143,9 +156,19 @@ class DocumentsController extends AbstractActionController
                 $savedId = $ob->get_id();
                 if (is_numeric($savedId)) {
                     $this->uploadedDocumentIds[] = (int) $savedId;
+                } elseif (in_array(OEGlobalsBag::getInstance()->get('documentStoredRemotely'), [null, false, 0, 0.0, '', '0', []], true)) {
+                    // createDocument() returns a message for remote storage too, which any true-like value marks.
+                    $this->reportFailedUpload($ret);
                 }
             }
         }
+    }
+
+    /** Leaves the file's name out of the log, since it can identify a patient. The upload page shows it to the user. */
+    private function reportFailedUpload(string $reason): void
+    {
+        $this->hasFailedUpload = true;
+        ServiceContainer::getLogger()->error('Uploaded document not stored', ['reason' => $reason]);
     }
 
     /*
