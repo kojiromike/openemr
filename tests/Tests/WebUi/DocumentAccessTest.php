@@ -263,12 +263,17 @@ final class DocumentAccessTest extends TestCase
             );
         }
         $this->assertSame($before, $this->documentPage($http, $pid, $document), 'the document page after');
-        // The fixture patient has no procedure to tag, so only the check itself is certain to pass.
-        $this->assertStringNotContainsString(
-            'Not authorized to modify the requested document',
-            (string)$this->act($http, $action, $pid, $document, $fields)->getBody(),
-            "its patient's ID",
-        );
+        $allowed = $this->act($http, $action, $pid, $document, $fields);
+        if ($action === 'image_procedure') {
+            // The fixture patient has no procedure to tag, so this passes the check and then fails.
+            $this->assertStringNotContainsString(
+                'Not authorized to modify the requested document',
+                (string)$allowed->getBody(),
+                "its patient's ID",
+            );
+        } else {
+            $this->assertShows($allowed, 'document_move', "its patient's ID");
+        }
     }
 
     /**
