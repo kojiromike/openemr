@@ -23,70 +23,68 @@ final class PortalMessagingRecipientsTest extends TestCase
 {
     private PortalMessagingRecipients $recipients;
 
-    /** @var list<mixed> ids of the site's own portal users, turned off during the test */
-    private array $sitePortalUsers = [];
-
-    /** @var list<int> */
-    private array $installedUsers = [];
-
     protected function setUp(): void
     {
         $this->recipients = new PortalMessagingRecipients();
-        $this->sitePortalUsers = QueryUtils::fetchTableColumn('SELECT id FROM users WHERE portal_user = 1', 'id');
-        // Setting last_updated to itself stops MySQL from changing it.
-        QueryUtils::sqlStatementThrowException(
-            'UPDATE users SET portal_user = 0, last_updated = last_updated WHERE portal_user = 1'
-        );
-    }
-
-    protected function tearDown(): void
-    {
-        try {
-            foreach ($this->sitePortalUsers as $id) {
-                QueryUtils::sqlStatementThrowException(
-                    'UPDATE users SET portal_user = 1, last_updated = last_updated WHERE id = ?',
-                    [$id]
-                );
-            }
-        } finally {
-            foreach ($this->installedUsers as $id) {
-                QueryUtils::sqlStatementThrowException('DELETE FROM users WHERE id = ?', [$id]);
-            }
-        }
     }
 
     #[Test]
     public function onlyActivePortalUsersWithALoginAreOffered(): void
     {
-        $this->installUser('phpunit-offered', 1, 1);
-        $this->installUser('phpunit-inactive', 0, 1);
-        $this->installUser('phpunit-not-portal', 1, 0);
-        $this->installUser('', 1, 1);
+        $this->withoutTheSitesPortalUsers(function (): void {
+            $this->installUser('phpunit-offered', 1, 1);
+            $this->installUser('phpunit-inactive', 0, 1);
+            $this->installUser('phpunit-not-portal', 1, 0);
+            $this->installUser('', 1, 1);
 
-        $this->assertSame(
-            [['userid' => 'phpunit-offered', 'username' => 'Fixture Staff']],
-            $this->recipients->offeredStaff()
-        );
-        $this->assertSame('phpunit-offered', $this->recipients->findForNewMessage('phpunit-offered'));
-        $this->assertNull($this->recipients->findForNewMessage('phpunit-inactive'));
-        $this->assertNull($this->recipients->findForNewMessage('phpunit-not-portal'));
-        $this->assertNull($this->recipients->findForNewMessage(''));
-        $this->assertNull($this->recipients->findForReply('', 'phpunit-patient'));
+            $this->assertSame(
+                [['userid' => 'phpunit-offered', 'username' => 'Fixture Staff']],
+                $this->recipients->offeredStaff()
+            );
+            $this->assertSame('phpunit-offered', $this->recipients->findForNewMessage('phpunit-offered'));
+            $this->assertNull($this->recipients->findForNewMessage('phpunit-inactive'));
+            $this->assertNull($this->recipients->findForNewMessage('phpunit-not-portal'));
+            $this->assertNull($this->recipients->findForNewMessage(''));
+            $this->assertNull($this->recipients->findForReply('', 'phpunit-patient'));
+        });
     }
 
     #[Test]
     public function theFirstUserIsOfferedWhenThereAreNoPortalUsers(): void
     {
-        $firstUser = QueryUtils::fetchSingleValue('SELECT username FROM users WHERE id = 1', 'username');
-        $this->assertIsString($firstUser);
+        $this->withoutTheSitesPortalUsers(function (): void {
+            $firstUser = QueryUtils::fetchSingleValue('SELECT username FROM users WHERE id = 1', 'username');
+            $this->assertIsString($firstUser);
 
-        $this->assertSame([$firstUser], array_column($this->recipients->offeredStaff(), 'userid'));
-        $this->assertSame($firstUser, $this->recipients->findForNewMessage($firstUser));
+            $this->assertSame([$firstUser], array_column($this->recipients->offeredStaff(), 'userid'));
+            $this->assertSame($firstUser, $this->recipients->findForNewMessage($firstUser));
+        });
+    }
+
+    /**
+     * Never commits, so the site's own users are unchanged even if the test run is killed.
+     *
+     * @param callable(): void $checks
+     */
+    private function withoutTheSitesPortalUsers(callable $checks): void
+    {
+        $rollBack = new \RuntimeException('The checks are done; undo their writes');
+        try {
+            QueryUtils::inTransaction(function () use ($checks, $rollBack): never {
+                QueryUtils::sqlStatementThrowException('UPDATE users SET portal_user = 0 WHERE portal_user = 1');
+                $checks();
+                throw $rollBack;
+            });
+        } catch (\RuntimeException $e) {
+            if ($e !== $rollBack) {
+                throw $e;
+            }
+        }
     }
 
     private function installUser(string $username, int $active, int $portalUser): void
     {
-        $this->installedUsers[] = QueryUtils::sqlInsert(
+        QueryUtils::sqlInsert(
             <<<'SQL'
             INSERT INTO users (username, fname, lname, active, portal_user)
             VALUES (?, 'Fixture', 'Staff', ?, ?)
