@@ -1571,7 +1571,7 @@ function generate_form_field($frow, $currvalue): void
             $uname = text($urow['fname'] . ' ' . $urow['lname']);
             $optionId = attr($urow['id']);
             echo "<option value='$optionId'";
-            $selectedValues = explode("|", (string) $currvalue);
+            $selectedValues = array_map(trim(...), explode("|", (string) $currvalue));
 
             if (in_array($optionId, $selectedValues, true)) {
                 echo " selected";
