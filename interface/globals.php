@@ -21,6 +21,8 @@ use OpenEMR\Common\Auth\PreAuthModuleGate;
 use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\SecurityHeaders\LegacySecurityHeaders;
+use OpenEMR\Common\Http\SecurityHeaders\SecurityHeaderPolicy;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
@@ -31,6 +33,7 @@ use OpenEMR\Core\ErrorHandler;
 use OpenEMR\Core\ErrorHandlingMode;
 use OpenEMR\Core\Kernel;
 use OpenEMR\Core\ModulesApplication;
+use OpenEMR\Core\OEEnvBag;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Core\VersionFile;
 
@@ -81,6 +84,8 @@ if (file_exists("{$webserver_root}/.env")) {
 if (($_ENV['OPENEMR_DEPRECATION_MODE'] ?? null) === 'error') {
     Deprecation::$mode = DeprecationMode::Error;
 }
+
+(new LegacySecurityHeaders(SecurityHeaderPolicy::fromEnvironment(OEEnvBag::getInstance())))->register();
 
 $logger = ServiceContainer::getLogger();
 
