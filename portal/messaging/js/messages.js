@@ -148,6 +148,32 @@
         }
     }
 
+    /**
+     * Posts the compose form in the background, so a message that isn't sent
+     * leaves the compose window open with the draft in it.
+     *
+     * @param {HTMLFormElement} form
+     * @returns {Promise<string|null>} null when the message is stored, otherwise what to tell the user
+     */
+    async function sendMessage(form) {
+        try {
+            const response = await fetch(form.action, {
+                method: 'POST',
+                credentials: 'same-origin',
+                body: new URLSearchParams(new FormData(form))
+            });
+            const text = (await response.text()).trim();
+            if (response.ok && text === 'ok') {
+                return null;
+            }
+            // handle_note.php gives the reason when it refuses a recipient.
+            return (response.status === 403 && htmlToText(text)) || config.strings.sendUnconfirmed;
+        } catch (e) {
+            console.error('Error sending message:', e);
+            return config.strings.sendUnconfirmed;
+        }
+    }
+
     // --- Filtering & Paging ---
 
     function search(query) {
@@ -676,8 +702,7 @@
      * that sender in the "To" dropdown and disable it, so a different
      * recipient (for staff the list holds every portal patient) can't be
      * picked by mistake. A sender missing from the list is added so the
-     * dropdown still shows who the reply goes to. submitForm() re-enables
-     * the dropdown before the form posts.
+     * dropdown still shows who the reply goes to.
      *
      * A message with no sender id has nobody to reply to: the dropdown is
      * cleared and disabled rather than left on its first entry, and
@@ -722,31 +747,32 @@
         }
     }
 
-    function submitForm(e) {
-        // Re-enable title for submit
+    async function submitForm(e) {
+        e.preventDefault();
+        const sendButton = document.getElementById('submit');
+        if (sendButton.disabled) {
+            return;
+        }
+        // A disabled title would be left out of the posted form
         $('#title').prop('disabled', false);
-        $('#selSendto').prop('disabled', false);
 
         const task = state.compose.task || 'add';
         const selrecip = $('#selSendto').val() || state.compose.selrecip;
 
         // A reply to a message with no sender has no recipient: don't send.
         if (task === 'reply' && !selrecip) {
-            $('#selSendto').prop('disabled', true);
             alert(config.strings.replyNoRecipient);
-            e.preventDefault();
-            return false;
+            return;
         }
 
         // Confirm when sending to yourself
         if (selrecip === state.cUserId) {
             if (!confirm(state.xLate.confirm.err)) {
-                e.preventDefault();
-                return false;
+                return;
             }
         }
 
-        // Populate hidden inputs so the natural form submission carries
+        // Populate hidden inputs so the posted form carries
         // the CSRF token and all metadata expected by handle_note.php.
         document.getElementById('csrf_token_form').value = state.csrf;
         document.getElementById('hiddenTask').value = task;
@@ -775,8 +801,14 @@
         // Matches the original AngularJS ng-value='selected.reply_mail_chain'.
         document.getElementById('replyid').value = state.selected?.reply_mail_chain || '';
 
-        // Let the form submit naturally with all values now populated
-        return true;
+        sendButton.disabled = true;
+        const problem = await sendMessage(e.target);
+        if (problem === null) {
+            window.location.assign('messages.php');
+            return;
+        }
+        sendButton.disabled = false;
+        alert(problem);
     }
 
     // --- Data init ---
@@ -863,7 +895,8 @@
             renderMessageBody,
             paginate,
             groupChain,
-            lockReplyRecipient
+            lockReplyRecipient,
+            sendMessage
         };
     }
 })();

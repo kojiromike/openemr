@@ -16,6 +16,7 @@
 
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Messaging\SendSmsEvent;
@@ -134,20 +135,21 @@ $jsVersion = $globalsBag->getString('v_js_includes', '');
             isDashboard: <?php echo json_encode(IS_DASHBOARD ?: ''); ?>,
             authrecips: <?php echo json_encode(getAuthPortalUsers()); ?>,
             csrf: <?php echo js_escape(CsrfUtils::collectCsrfToken($session, 'messages-portal')); ?>,
-            strings: {
-                forwardedRe: <?php echo xlj('Forwarded Portal Message Re: '); ?>,
-                confirmOne: <?php echo xlj('Confirm to Archive Current Thread?'); ?>,
-                confirmAll: <?php echo xlj('Confirm to Archive Selected Messages?'); ?>,
-                sendingToSelf: <?php echo xlj('You are sending to yourself!'); ?>,
-                replyNoRecipient: <?php echo xlj('This message has no sender to reply to.'); ?>,
-                conversationFrom: <?php echo xlj('Conversation from'); ?>,
-                regarding: <?php echo xlj('regarding'); ?>,
-                onPrep: <?php echo xlj('on'); ?>,
-                archiveTitle: <?php echo xlj('Archive this message'); ?>,
-                composeForwardTitle: <?php echo xlj('Forward Message'); ?>,
-                composeReplyTitle: <?php echo xlj('Compose Reply Message'); ?>,
-                composeNewTitle: <?php echo xlj('Compose New Message'); ?>
-            }
+            strings: <?php echo Json::encode([
+                'forwardedRe' => xl('Forwarded Portal Message Re: '),
+                'confirmOne' => xl('Confirm to Archive Current Thread?'),
+                'confirmAll' => xl('Confirm to Archive Selected Messages?'),
+                'sendingToSelf' => xl('You are sending to yourself!'),
+                'replyNoRecipient' => xl('This message has no sender to reply to.'),
+                'conversationFrom' => xl('Conversation from'),
+                'regarding' => xl('regarding'),
+                'onPrep' => xl('on'),
+                'archiveTitle' => xl('Archive this message'),
+                'composeForwardTitle' => xl('Forward Message'),
+                'composeReplyTitle' => xl('Compose Reply Message'),
+                'composeNewTitle' => xl('Compose New Message'),
+                'sendUnconfirmed' => xl('We could not confirm that your message was sent. Copy your text, then check your sent messages before trying again.'),
+            ]); ?>
         };
     </script>
     <script src="<?php echo attr($webRoot); ?>/portal/messaging/js/messages.js?v=<?php echo attr($jsVersion); ?>"></script>
