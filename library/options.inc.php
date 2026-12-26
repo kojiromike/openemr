@@ -1571,7 +1571,12 @@ function generate_form_field($frow, $currvalue): void
             $uname = text($urow['fname'] . ' ' . $urow['lname']);
             $optionId = attr($urow['id']);
             echo "<option value='$optionId'";
-            $selectedValues = array_map(trim(...), explode("|", (string) $currvalue));
+            // Stored ids may carry spaces or leading zeros ("1| 02"), which the
+            // loose search used to match; strip them for the strict search.
+            $selectedValues = array_map(
+                static fn(string $value): string => ltrim(trim($value), "0"),
+                explode("|", (string) $currvalue)
+            );
 
             if (in_array($optionId, $selectedValues, true)) {
                 echo " selected";
