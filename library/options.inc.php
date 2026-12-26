@@ -1573,7 +1573,7 @@ function generate_form_field($frow, $currvalue): void
             echo "<option value='$optionId'";
             $selectedValues = explode("|", (string) $currvalue);
 
-            if (in_array($optionId, $selectedValues)) {
+            if (in_array($optionId, $selectedValues, true)) {
                 echo " selected";
                 $got_selected = true;
             }
