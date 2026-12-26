@@ -1145,17 +1145,6 @@ class CarecoordinationController extends AbstractActionController
         $z->close();
     }
 
-    private function printZipContents($zipLocation): void
-    {
-        $z = new \ZipArchive();
-        $z->open($zipLocation);
-        for ($i = 0; $i < $z->numFiles; $i++) {
-            $stat = $z->statIndex($i);
-            ServiceContainer::getLogger()->error("File in zip is " . $stat['name']);
-        }
-        $z->close();
-    }
-
     private function importZipUpload($request): void
     {
         // our file structure is
@@ -1170,7 +1159,6 @@ class CarecoordinationController extends AbstractActionController
         $z = new \ZipArchive();
         $tmpFile = reset($_FILES);
         $tmpFileName = $tmpFile['tmp_name'];
-        $this->printZipContents($tmpFileName);
 
         // make sure we only have our documents folder and our ccda file
         $this->sanitizeZip($tmpFileName);
