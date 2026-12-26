@@ -66,9 +66,9 @@ final readonly class PortalMessagingRecipients
     }
 
     /**
-     * Patients post `sender_id`, so `user`, the login that sent the message, must match too. A
-     * patient and a staff member can have the same login. `recipient_id` tells their messages apart:
-     * the patient's sent copies name someone else.
+     * Patients post `sender_id`, so `user`, the login that sent the message, must match too.
+     * Messages record only logins, so if a patient has the same login as the staff member, nothing
+     * shows which of them wrote. Those replies are refused.
      */
     private function findStaffWhoWroteTo(string $patientUsername, string $staffUsername): ?string
     {
@@ -85,11 +85,16 @@ final readonly class PortalMessagingRecipients
                 AND EXISTS (
                     SELECT 1
                     FROM onsite_mail
-                    WHERE owner = ? AND recipient_id = ? AND sender_id = ? AND user = ?
+                    WHERE owner = ? AND sender_id = ? AND user = ?
+                )
+                AND NOT EXISTS (
+                    SELECT 1
+                    FROM patient_access_onsite
+                    WHERE portal_username = ?
                 )
             SQL,
             'username',
-            [$staffUsername, $patientUsername, $patientUsername, $staffUsername, $staffUsername]
+            [$staffUsername, $patientUsername, $staffUsername, $staffUsername, $staffUsername]
         );
 
         return is_string($username) ? $username : null;

@@ -83,8 +83,8 @@ final class PortalMessageRecipientTest extends TestCase
             [...$accounts, $this->patient]
         );
         QueryUtils::sqlStatementThrowException(
-            'DELETE FROM users WHERE username IN (?, ?, ?)',
-            [$this->offeredStaff, $this->otherStaff, $this->patient]
+            'DELETE FROM users WHERE username IN (?, ?, ?, ?)',
+            $accounts
         );
         $this->fixtures->removePortalPatientFixtures();
         $this->restorePortalSetting();
@@ -155,16 +155,22 @@ final class PortalMessageRecipientTest extends TestCase
     }
 
     #[Test]
-    public function thePatientsSentMessagesDoNotCountAsFromStaffWithTheSameLogin(): void
+    public function aReplyIsRefusedWhenThePatientAndTheStaffMemberShareALogin(): void
     {
         $this->installStaff($this->patient, 0);
-        $this->assertDelivered($this->send('add', $this->offeredStaff), $this->offeredStaff);
-
-        $this->assertSame(403, $this->send('reply', $this->patient)->getStatusCode());
-
         $this->storeMessageToPatient($this->patient);
 
-        $this->assertSame(200, $this->send('reply', $this->patient)->getStatusCode());
+        $this->assertSame(403, $this->send('reply', $this->patient)->getStatusCode());
+        $this->assertSame(1, $this->countMessages($this->patient, $this->patient), 'only the fixture is stored');
+    }
+
+    #[Test]
+    public function aReplyIsRefusedWhenAnotherPatientAndTheStaffMemberShareALogin(): void
+    {
+        $this->installStaff($this->otherPatient, 0);
+        $this->storeMessageToPatient($this->otherPatient);
+
+        $this->assertRefused($this->send('reply', $this->otherPatient), $this->otherPatient);
     }
 
     #[Test]
