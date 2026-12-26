@@ -444,6 +444,21 @@ describe('messages.js sendMessage', () => {
         await expect(sendMessage(buildForm())).resolves.toBe('Unconfirmed');
     });
 
+    test('gives up on a stalled request and says it is unconfirmed', async () => {
+        const giveUp = new AbortController();
+        const timeout = jest.spyOn(AbortSignal, 'timeout').mockReturnValue(giveUp.signal);
+        global.fetch = jest.fn((url, { signal }) => new Promise((resolve, reject) => {
+            signal.addEventListener('abort', () => reject(new Error('timed out')));
+        }));
+
+        const result = sendMessage(buildForm());
+        giveUp.abort();
+
+        await expect(result).resolves.toBe('Unconfirmed');
+        expect(timeout).toHaveBeenCalledWith(30000);
+        timeout.mockRestore();
+    });
+
     test('says it is unconfirmed when the request fails', async () => {
         global.fetch = jest.fn().mockRejectedValue(new TypeError('Failed to fetch'));
 

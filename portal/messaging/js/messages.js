@@ -16,6 +16,7 @@
     'use strict';
 
     const config = window.OE_MESSAGES_CONFIG || { strings: {} };
+    const SEND_TIMEOUT_MS = 30000;
 
 
     // --- State ---
@@ -160,6 +161,7 @@
             const response = await fetch(form.action, {
                 method: 'POST',
                 credentials: 'same-origin',
+                signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
                 body: new URLSearchParams(new FormData(form))
             });
             const text = (await response.text()).trim();
@@ -172,6 +174,18 @@
             console.error('Error sending message:', e);
             return config.strings.sendUnconfirmed;
         }
+    }
+
+    /**
+     * @param {HTMLButtonElement} button
+     * @param {boolean} sending
+     */
+    function showSending(button, sending) {
+        button.disabled = sending;
+        const icon = button.querySelector('i');
+        icon.classList.toggle('fa-arrow-circle-right', !sending);
+        icon.classList.toggle('fa-spinner', sending);
+        icon.classList.toggle('fa-spin', sending);
     }
 
     // --- Filtering & Paging ---
@@ -801,13 +815,13 @@
         // Matches the original AngularJS ng-value='selected.reply_mail_chain'.
         document.getElementById('replyid').value = state.selected?.reply_mail_chain || '';
 
-        sendButton.disabled = true;
+        showSending(sendButton, true);
         const problem = await sendMessage(e.target);
         if (problem === null) {
             window.location.assign('messages.php');
             return;
         }
-        sendButton.disabled = false;
+        showSending(sendButton, false);
         alert(problem);
     }
 
