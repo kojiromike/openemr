@@ -56,8 +56,9 @@ if ($session->has('pid') && $session->has('patient_portal_onsite_two')) {
     // Strict, because a loose comparison treats usernames such as '1000' and '1e3' as equal.
     $claimedSenderId = CurrentRequest::get()->request->getString('sender_id');
     if ($claimedSenderId !== '' && $claimedSenderId !== $owner) {
-        echo xlt('illegal Action');
+        $refusal = new Response(xlt('illegal Action'), Response::HTTP_FORBIDDEN);
         SessionWrapperFactory::getInstance()->destroyPortalSession();
+        $refusal->send();
         exit;
     }
     if (!empty($_POST['sender_name'])) {

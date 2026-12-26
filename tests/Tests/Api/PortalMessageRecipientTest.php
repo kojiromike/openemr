@@ -82,7 +82,10 @@ final class PortalMessageRecipientTest extends TestCase
             'DELETE FROM onsite_mail WHERE owner IN (?, ?, ?, ?) OR recipient_id = ?',
             [...$accounts, $this->patient]
         );
-        QueryUtils::sqlStatementThrowException('DELETE FROM users WHERE username IN (?, ?)', [$this->offeredStaff, $this->otherStaff]);
+        QueryUtils::sqlStatementThrowException(
+            'DELETE FROM users WHERE username IN (?, ?, ?)',
+            [$this->offeredStaff, $this->otherStaff, $this->patient]
+        );
         $this->fixtures->removePortalPatientFixtures();
         $this->restorePortalSetting();
     }
@@ -152,6 +155,19 @@ final class PortalMessageRecipientTest extends TestCase
     }
 
     #[Test]
+    public function thePatientsSentMessagesDoNotCountAsFromStaffWithTheSameLogin(): void
+    {
+        $this->installStaff($this->patient, 0);
+        $this->assertDelivered($this->send('add', $this->offeredStaff), $this->offeredStaff);
+
+        $this->assertSame(403, $this->send('reply', $this->patient)->getStatusCode());
+
+        $this->storeMessageToPatient($this->patient);
+
+        $this->assertSame(200, $this->send('reply', $this->patient)->getStatusCode());
+    }
+
+    #[Test]
     public function aPatientCannotSendAsStaffWhoseLoginIsTheSameNumber(): void
     {
         $number = random_int(100000, 999999);
@@ -165,7 +181,7 @@ final class PortalMessageRecipientTest extends TestCase
 
         $response = $this->send('add', $this->offeredStaff, $staffLogin);
 
-        $this->assertStringContainsString('illegal Action', (string) $response->getBody());
+        $this->assertSame(403, $response->getStatusCode(), (string) $response->getBody());
         $this->assertSame(0, $this->countMessages($this->patient, $staffLogin), 'nothing is stored as sent');
         $this->assertSame(0, $this->countMessages($this->offeredStaff, $staffLogin), 'nothing reaches the recipient');
         $this->assertStringNotContainsString('csrf: "', $this->messagesPage(), 'the patient is signed out');

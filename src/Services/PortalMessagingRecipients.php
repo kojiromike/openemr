@@ -66,8 +66,9 @@ final readonly class PortalMessagingRecipients
     }
 
     /**
-     * The message's `user` column is the account that was signed in when it was sent. Checking it
-     * as well as `sender_id`, which patients post, proves that the staff member wrote it.
+     * Patients post `sender_id`, so `user`, the login that sent the message, must match too. A
+     * patient and a staff member can have the same login. `recipient_id` tells their messages apart:
+     * the patient's sent copies name someone else.
      */
     private function findStaffWhoWroteTo(string $patientUsername, string $staffUsername): ?string
     {
@@ -84,11 +85,11 @@ final readonly class PortalMessagingRecipients
                 AND EXISTS (
                     SELECT 1
                     FROM onsite_mail
-                    WHERE owner = ? AND sender_id = ? AND user = ?
+                    WHERE owner = ? AND recipient_id = ? AND sender_id = ? AND user = ?
                 )
             SQL,
             'username',
-            [$staffUsername, $patientUsername, $staffUsername, $staffUsername]
+            [$staffUsername, $patientUsername, $patientUsername, $staffUsername, $staffUsername]
         );
 
         return is_string($username) ? $username : null;

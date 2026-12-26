@@ -33,16 +33,25 @@ final class PortalMessagingRecipientsTest extends TestCase
     {
         $this->recipients = new PortalMessagingRecipients();
         $this->sitePortalUsers = QueryUtils::fetchTableColumn('SELECT id FROM users WHERE portal_user = 1', 'id');
-        QueryUtils::sqlStatementThrowException('UPDATE users SET portal_user = 0');
+        // Setting last_updated to itself stops MySQL from changing it.
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE users SET portal_user = 0, last_updated = last_updated WHERE portal_user = 1'
+        );
     }
 
     protected function tearDown(): void
     {
-        foreach ($this->installedUsers as $id) {
-            QueryUtils::sqlStatementThrowException('DELETE FROM users WHERE id = ?', [$id]);
-        }
-        foreach ($this->sitePortalUsers as $id) {
-            QueryUtils::sqlStatementThrowException('UPDATE users SET portal_user = 1 WHERE id = ?', [$id]);
+        try {
+            foreach ($this->sitePortalUsers as $id) {
+                QueryUtils::sqlStatementThrowException(
+                    'UPDATE users SET portal_user = 1, last_updated = last_updated WHERE id = ?',
+                    [$id]
+                );
+            }
+        } finally {
+            foreach ($this->installedUsers as $id) {
+                QueryUtils::sqlStatementThrowException('DELETE FROM users WHERE id = ?', [$id]);
+            }
         }
     }
 
