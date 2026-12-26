@@ -144,6 +144,34 @@ final class PortalMessageRecipientTest extends TestCase
     }
 
     #[Test]
+    public function aReplyToStaffIsRefusedWhenThePatientSentTheMessageUnderTheirName(): void
+    {
+        $this->storeMessageToPatient($this->otherStaff, $this->patient);
+
+        $this->assertRefused($this->send('reply', $this->otherStaff), $this->otherStaff);
+    }
+
+    #[Test]
+    public function aPatientCannotSendAsStaffWhoseLoginIsTheSameNumber(): void
+    {
+        $number = random_int(100000, 999999);
+        $this->patient = $number . '000';
+        $staffLogin = $number . 'e3';
+        $password = 'PortalMessage-' . $number . '!';
+        $email = $this->patient . '@test.example';
+        $this->fixtures->installPortalPatient($this->patient, $password, $email);
+        $this->http = $this->newBrowser();
+        $this->signIn($password, $email);
+
+        $response = $this->send('add', $this->offeredStaff, $staffLogin);
+
+        $this->assertStringContainsString('illegal Action', (string) $response->getBody());
+        $this->assertSame(0, $this->countMessages($this->patient, $staffLogin), 'nothing is stored as sent');
+        $this->assertSame(0, $this->countMessages($this->offeredStaff, $staffLogin), 'nothing reaches the recipient');
+        $this->assertStringNotContainsString('csrf: "', $this->messagesPage(), 'the patient is signed out');
+    }
+
+    #[Test]
     public function theComposePageOffersOnlyPortalStaff(): void
     {
         $page = $this->messagesPage();
@@ -213,13 +241,13 @@ final class PortalMessageRecipientTest extends TestCase
         return (int) $count;
     }
 
-    private function send(string $task, string $recipient): ResponseInterface
+    private function send(string $task, string $recipient, ?string $sender = null): ResponseInterface
     {
         return $this->http->post($this->baseUrl . self::HANDLER, [
             'form_params' => [
                 'csrf_token_form' => $this->csrfToken,
                 'task' => $task,
-                'sender_id' => $this->patient,
+                'sender_id' => $sender ?? $this->patient,
                 'recipient_id' => $recipient,
                 'recipient_name' => 'Fixture Recipient',
                 'title' => 'General',
@@ -228,7 +256,7 @@ final class PortalMessageRecipientTest extends TestCase
         ]);
     }
 
-    private function storeMessageToPatient(string $sender): void
+    private function storeMessageToPatient(string $sender, ?string $signedInAs = null): void
     {
         QueryUtils::sqlInsert(
             <<<'SQL'
@@ -246,14 +274,17 @@ final class PortalMessageRecipientTest extends TestCase
             )
             VALUES (NOW(), 'Fixture', ?, ?, 1, 'General', 'New', 1, ?, ?)
             SQL,
-            [$this->patient, $sender, $sender, $this->patient]
+            [$this->patient, $signedInAs ?? $sender, $sender, $this->patient]
         );
     }
 
     private function installStaff(string $username, int $portalUser): void
     {
         QueryUtils::sqlInsert(
-            "INSERT INTO users (username, fname, lname, active, portal_user) VALUES (?, 'Fixture', 'Staff', 1, ?)",
+            <<<'SQL'
+            INSERT INTO users (username, fname, lname, active, portal_user)
+            VALUES (?, 'Fixture', 'Staff', 1, ?)
+            SQL,
             [$username, $portalUser]
         );
     }
@@ -284,7 +315,11 @@ final class PortalMessageRecipientTest extends TestCase
     private function enablePortal(): void
     {
         $value = QueryUtils::fetchSingleValue(
-            "SELECT gl_value FROM globals WHERE gl_name = 'portal_onsite_two_enable' AND gl_index = 0",
+            <<<'SQL'
+            SELECT gl_value
+            FROM globals
+            WHERE gl_name = 'portal_onsite_two_enable' AND gl_index = 0
+            SQL,
             'gl_value'
         );
         $this->portalEnabled = is_string($value) ? $value : null;
@@ -298,7 +333,10 @@ final class PortalMessageRecipientTest extends TestCase
             return;
         }
         QueryUtils::sqlStatementThrowException(
-            "DELETE FROM globals WHERE gl_name = 'portal_onsite_two_enable' AND gl_index = 0"
+            <<<'SQL'
+            DELETE FROM globals
+            WHERE gl_name = 'portal_onsite_two_enable' AND gl_index = 0
+            SQL
         );
     }
 

@@ -14,6 +14,7 @@
 
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\PortalMessagingRecipients;
@@ -52,12 +53,12 @@ if ($session->has('pid') && $session->has('patient_portal_onsite_two')) {
         SessionWrapperFactory::getInstance()->destroyPortalSession();
         exit;
     }
-    if (!empty($_POST['sender_id'])) {
-        if ($_POST['sender_id'] != $owner) {
-            echo xlt("illegal Action");
-            SessionWrapperFactory::getInstance()->destroyPortalSession();
-            exit;
-        }
+    // Strict, because a loose comparison treats usernames such as '1000' and '1e3' as equal.
+    $claimedSenderId = CurrentRequest::get()->request->getString('sender_id');
+    if ($claimedSenderId !== '' && $claimedSenderId !== $owner) {
+        echo xlt('illegal Action');
+        SessionWrapperFactory::getInstance()->destroyPortalSession();
+        exit;
     }
     if (!empty($_POST['sender_name'])) {
         $nameCheck = sqlQuery("SELECT `fname`, `lname` FROM `patient_data` WHERE `pid` = ?", [$session->get('pid')]);

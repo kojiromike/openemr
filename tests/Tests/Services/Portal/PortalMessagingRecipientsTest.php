@@ -78,7 +78,10 @@ final class PortalMessagingRecipientsTest extends TestCase
     private function installUser(string $username, int $active, int $portalUser): void
     {
         $this->installedUsers[] = QueryUtils::sqlInsert(
-            "INSERT INTO users (username, fname, lname, active, portal_user) VALUES (?, 'Fixture', 'Staff', ?, ?)",
+            <<<'SQL'
+            INSERT INTO users (username, fname, lname, active, portal_user)
+            VALUES (?, 'Fixture', 'Staff', ?, ?)
+            SQL,
             [$username, $active, $portalUser]
         );
     }

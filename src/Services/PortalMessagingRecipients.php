@@ -65,6 +65,10 @@ final readonly class PortalMessagingRecipients
         return $this->findForNewMessage($recipientId) ?? $this->findStaffWhoWroteTo($patientUsername, $recipientId);
     }
 
+    /**
+     * The message's `user` column is the account that was signed in when it was sent. Checking it
+     * as well as `sender_id`, which patients post, proves that the staff member wrote it.
+     */
     private function findStaffWhoWroteTo(string $patientUsername, string $staffUsername): ?string
     {
         if ($staffUsername === '') {
@@ -80,11 +84,11 @@ final readonly class PortalMessagingRecipients
                 AND EXISTS (
                     SELECT 1
                     FROM onsite_mail
-                    WHERE owner = ? AND sender_id = ?
+                    WHERE owner = ? AND sender_id = ? AND user = ?
                 )
             SQL,
             'username',
-            [$staffUsername, $patientUsername, $staffUsername]
+            [$staffUsername, $patientUsername, $staffUsername, $staffUsername]
         );
 
         return is_string($username) ? $username : null;
